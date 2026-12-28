@@ -469,7 +469,7 @@ def _find_conflicting_reports(
     return conflicts
 
 
-@cached("news")
+@cached("news", should_store=lambda result: result.article_count > 0)  # a retry must not repeat "no news"
 def run_news_sentiment_analysis(
     ticker: str,
     market: str = "US",

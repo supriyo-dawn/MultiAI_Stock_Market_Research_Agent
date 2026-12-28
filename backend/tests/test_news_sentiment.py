@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from app import main, news_sentiment
+from app import data_cache, main, news_sentiment
 from app.main import app
 from app.schemas import NewsSentimentResponse
 
@@ -106,6 +106,26 @@ def test_indian_news_search_uses_company_name_and_keeps_only_matching_articles(m
     assert queries == ["RELIANCE.NS", "Reliance Industries"]
     assert result.article_count == 1
     assert result.articles[0].title == "Reliance announces a major expansion"
+
+
+def test_empty_news_is_not_cached(monkeypatch):
+    class FakeSearch:
+        news = []
+
+    store = {}
+    monkeypatch.setattr(data_cache, "get", store.get)
+    monkeypatch.setattr(data_cache, "put", lambda key, _kind, payload, _ttl: store.update({key: payload}))
+    monkeypatch.setattr(news_sentiment.yf, "Search", lambda *_args, **_kwargs: FakeSearch())
+
+    assert news_sentiment.run_news_sentiment_analysis("EXMP").article_count == 0
+    assert store == {}
+
+    FakeSearch.news = [{"title": "Example Corp beats estimates", "link": "https://news.example.com/1"}]
+    assert news_sentiment.run_news_sentiment_analysis("EXMP").article_count == 1  # a retry sees the new article
+    assert len(store) == 1
+
+    FakeSearch.news = []
+    assert news_sentiment.run_news_sentiment_analysis("EXMP").article_count == 1  # served from the cache
 
 
 def test_indian_article_matching():

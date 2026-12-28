@@ -91,7 +91,7 @@ select { width: 100%; color: #f5f7fb; background: #0d1422; border: 1px solid #32
 .stock-result:hover, .stock-result.active { border-color: #7098ed; background: #182743; }
 .stock-result span { display: grid; gap: 4px; }
 .stock-result small, .data-timestamp { color: #99a8c0; font-size: .82rem; }
-.analysis-results { display: grid; gap: 18px; }
+.analysis-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .analysis-results > .section-heading { margin: 10px 0 0; align-items: flex-end; }
 .analysis-results > .section-heading h2 { margin: 0; }
 .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
@@ -293,8 +293,8 @@ tbody tr:hover:not(.subject-company) { background: #ffffff06; }
 .takeaway-list small { grid-column: 2; color: #98a2b3; }
 .takeaway-tag { display: inline-flex; align-items: center; width: fit-content; padding: 3px 7px; border: 1px solid #80a9ff55; border-radius: 99px; color: #c4d5ff; font-size: .68rem; font-weight: 700; }
 .dashboard-disclaimer { margin: 0; padding: 14px 16px; border-left: 4px solid #fdb022; border-radius: 6px; background: #352b16; color: #fff1c2; font-weight: 700; line-height: 1.5; }
-.technical-dashboard { display: grid; gap: 16px; }
-.technical-controls { display: grid; gap: 16px; }
+.technical-dashboard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.technical-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .technical-control-row { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .technical-control-row label { min-width: 128px; flex: 1; font-size: .78rem; }
 .technical-control-row select { padding: 9px 10px; }
@@ -457,6 +457,10 @@ tbody tr:hover:not(.subject-company) { background: #ffffff06; }
 .breadcrumb { display: flex; align-items: center; gap: 10px; color: #98a2b3; font-size: .82rem; }
 .breadcrumb strong { color: #344054; font-weight: 600; }
 .dashboard-main .topbar-actions { gap: 16px; }
+.dashboard-main .workspace-user strong { color: #101828; }
+.dashboard-main .workspace-user span { color: #667085; }
+.dashboard-main .topbar .ghost-button { border-color: #d0d5dd; background: #fff; color: #344054; }
+.dashboard-main .topbar .ghost-button:hover:not(:disabled) { border-color: #a4bcfd; background: #f5f8ff; color: #3538cd; }
 .dashboard-content { width: 100%; max-width: 1320px; margin: 0 auto; padding: 30px 32px 48px; }
 .dashboard-content .welcome-card { max-width: none; margin: 0 0 24px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .dashboard-content .welcome-card .eyebrow { margin-bottom: 8px; color: #465fff; }
@@ -557,7 +561,7 @@ tbody tr:hover:not(.subject-company) { background: #ffffff06; }
   .analysis-agent-select { justify-content: flex-start; }
 }
 /* Risk tab */
-.risk-dashboard, .risk-content { display: grid; gap: 14px; }
+.risk-dashboard, .risk-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .risk-content.is-refreshing { opacity: .6; transition: opacity .2s; }
 .risk-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px; }
 .risk-header h3, .risk-header p { margin: 0; }
@@ -676,7 +680,7 @@ tbody tr:hover:not(.subject-company) { background: #ffffff06; }
 .dashboard-content .risk-notes li, .dashboard-content .stance-card ul { color: #475467; }
 .dashboard-content .risk-items summary, .dashboard-content .risk-items summary strong, .dashboard-content .conflict-callout strong { color: #101828; }
 /* Research workflow (supervisor) */
-.wf-panel { display: grid; gap: 16px; margin-top: 18px; }
+.wf-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 18px; }
 .wf-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px; }
 .wf-header h3, .wf-header p { margin: 0; }
 .wf-header .eyebrow { margin-bottom: 8px; }
@@ -1010,3 +1014,39 @@ body.report-print-mode .workspace { grid-template-columns: minmax(0, 1fr); backg
   .report-panel .report-tag, .report-panel .report-status, .report-panel .basis-badge, .report-panel .report-table th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .report-panel a[href] { text-decoration: underline; }
 }
+
+/* Light dashboard: parts that still had the old dark theme's colours */
+.dashboard-content .stock-header { border-color: #eaecf0; background: #fff; box-shadow: 0 1px 2px #1018280a; }
+.dashboard-content .stock-heading { border-bottom-color: #eaecf0; background: #fff; }
+.dashboard-content .selected-stock,
+.dashboard-content .stock-header-footer label,
+.dashboard-content .result-card ul,
+.dashboard-content .agreement-panel p,
+.dashboard-content .explanation-panel > p,
+.dashboard-content .explanation-panel li,
+.dashboard-content .explanation-panel small,
+.dashboard-content .overlay-controls legend,
+.dashboard-content .overlay-controls label,
+.dashboard-content .report-history-list strong { color: #344054; }
+.dashboard-content .snapshot-card small,
+.dashboard-content .technical-metrics .metric-card small,
+.dashboard-content .takeaway-list small,
+.dashboard-content .control-hint,
+.dashboard-content .chart-text-summary { color: #667085; }
+.dashboard-content .overlay-controls { border-color: #eaecf0; }
+.dashboard-content .takeaway-tag { border-color: #b2ccff; color: #3538cd; }
+.dashboard-content .direction-text.bullish { color: #067647; }
+.dashboard-content .direction-text.bearish { color: #b42318; }
+.dashboard-content .direction-text.neutral { color: #b54708; }
+.dashboard-content .stock-classification,
+.dashboard-content .exchange-clock,
+.dashboard-content .header-timestamp,
+.dashboard-content .section-heading > span { color: #667085; }
+.dashboard-content .market-status { color: #344054; }
+.dashboard-content .market-status.available { color: #067647; }
+.dashboard-content .explanation-panel > .dashboard-disclaimer { border-color: #fedf89; background: #fffaeb; }
+.dashboard-content .positive { color: #067647 !important; }
+.dashboard-content .negative { color: #b42318 !important; }
+/* The quote tiles stay dark */
+.dashboard-content .quote-grid .positive { color: #75e0a7 !important; }
+.dashboard-content .quote-grid .negative { color: #fda29b !important; }

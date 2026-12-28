@@ -1024,7 +1024,7 @@ function TechnicalPlot({ data, settings, analysis, onError }) {
       legend: { orientation: "h", y: 1.08, x: 0 },
       xaxis: {
         domain: [0, 1], anchor: "y", rangeslider: { visible: true, thickness: 0.06 },
-        rangeselector: { buttons: [
+        rangeselector: { bgcolor: "#1d2939", activecolor: "#344054", buttons: [
           { count: 1, label: "1M", step: "month", stepmode: "backward" },
           { count: 3, label: "3M", step: "month", stepmode: "backward" },
           { count: 6, label: "6M", step: "month", stepmode: "backward" },
