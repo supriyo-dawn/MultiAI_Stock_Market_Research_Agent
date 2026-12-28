@@ -23,6 +23,12 @@ from .schemas import (
     SentimentLabel,
 )
 
+LEGAL_SUFFIX = re.compile(r"[\s,]+(?:limited|ltd\.?)$", re.IGNORECASE)
+GENERIC_NAME_WORDS = {
+    "and", "bank", "co", "company", "corporation", "enterprises", "finance", "industries", "of", "services", "the",
+}
+INDIAN_NEWS_FETCH_COUNT = 30  # fetch extra: unrelated articles are filtered out afterwards
+
 POSITIVE_TERMS = {
     "beat",
     "beats",
@@ -291,22 +297,47 @@ def _article_fields(raw_article: Any) -> tuple[str | None, str | None, str | Non
     return title, summary, url, publisher, _published_at(content)
 
 
-def _article_matches_ticker(raw_article: Any, ticker: str, market: str) -> bool:
-    if market == "US":
-        return True
+def _indian_company_name(ticker: str) -> str | None:
+    """Company name without its legal suffix ("Reliance Industries"). Yahoo's news search finds little or nothing
+    for NSE/BSE symbols, or for names that still end in "Limited"."""
+    search = _call_provider(
+        f"look up the company name for {ticker}",
+        lambda: yf.Search(ticker, max_results=5, news_count=0, lists_count=0, include_cb=False),
+    )
+    for quote in search.quotes:
+        if str(quote.get("symbol") or "").upper() == ticker:
+            name = str(quote.get("longname") or quote.get("shortname") or "").strip()
+            return LEGAL_SUFFIX.sub("", name).strip() or None
+    return None
+
+
+def _is_indian_company_article(raw_article: Any, ticker: str, company_name: str | None) -> bool:
+    """Keep headlines that name the company in full, or that Yahoo tags with the ticker and that share a distinctive
+    word with the name. The tag alone is unreliable: Yahoo tags M&M's candy stories with M&M.NS."""
     if not isinstance(raw_article, dict):
         return False
     content = raw_article.get("content")
     if not isinstance(content, dict):
         content = raw_article
+    title_words = _name_words(str(content.get("title") or ""))
+    name_words = _name_words(company_name or "")
+    # A one-word name such as "ITC" is too ambiguous to trust without the tag.
+    if len(name_words) > 1 and f" {' '.join(name_words)} " in f" {' '.join(title_words)} ":
+        return True
+
     related_tickers = content.get("relatedTickers") or raw_article.get("relatedTickers")
     if not isinstance(related_tickers, list):
         return False
-    target_tickers = {ticker.upper(), ticker.rsplit(".", 1)[0].upper()}
-    return any(
-        isinstance(related_ticker, str) and related_ticker.upper() in target_tickers
-        for related_ticker in related_tickers
-    )
+    symbol = ticker.rsplit(".", 1)[0]
+    listings = {symbol, f"{symbol}.NS", f"{symbol}.BO"}
+    if not any(isinstance(related, str) and related.upper() in listings for related in related_tickers):
+        return False
+    distinctive_words = set(name_words) - GENERIC_NAME_WORDS
+    return not distinctive_words or bool(distinctive_words & set(title_words))
+
+
+def _name_words(text: str) -> list[str]:
+    return re.findall(r"[a-z0-9]+", text.lower())
 
 
 def _term_polarity(tokens: list[str], index: int) -> int:
@@ -450,15 +481,15 @@ def run_news_sentiment_analysis(
     if not 1 <= limit <= 30:
         raise ValueError("Article limit must be between 1 and 30")
 
-    search_ticker = normalized_ticker
-    if market in {"NSE", "BSE"}:
-        search_ticker = normalized_ticker.rsplit(".", 1)[0]
+    is_indian = market in {"NSE", "BSE"}
+    company_name = _indian_company_name(normalized_ticker) if is_indian else None
+    query = (company_name or normalized_ticker.rsplit(".", 1)[0]) if is_indian else normalized_ticker
     search = _call_provider(
         f"retrieve news for {normalized_ticker}",
         lambda: yf.Search(
-            search_ticker,
+            query,
             max_results=0,
-            news_count=limit,
+            news_count=max(limit, INDIAN_NEWS_FETCH_COUNT) if is_indian else limit,
             lists_count=0,
             include_cb=False,
         ),
@@ -467,7 +498,7 @@ def run_news_sentiment_analysis(
     articles: list[NewsArticle] = []
     seen_articles: set[str] = set()
     for raw_article in search.news:
-        if not _article_matches_ticker(raw_article, normalized_ticker, market):
+        if is_indian and not _is_indian_company_article(raw_article, normalized_ticker, company_name):
             continue
         title, summary, url, publisher, published_at = _article_fields(raw_article)
         if not title:

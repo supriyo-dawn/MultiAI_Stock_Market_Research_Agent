@@ -55,6 +55,7 @@ def test_news_sentiment_parses_yahoo_formats_and_scores_articles(monkeypatch):
 def test_news_sentiment_handles_no_news_and_nse_tickers(monkeypatch):
     class FakeSearch:
         news = []
+        quotes = []
 
     search_calls = []
 
@@ -70,12 +71,16 @@ def test_news_sentiment_handles_no_news_and_nse_tickers(monkeypatch):
     assert result.sentiment == "insufficient_data"
     assert result.sentiment_score is None
     assert result.data_gaps == ["Yahoo Finance returned no recent news articles for this ticker."]
-    assert search_calls[0][0] == "RELIANCE"
-    assert search_calls[0][1]["news_count"] == 10
+    assert [query for query, _ in search_calls] == ["RELIANCE.NS", "RELIANCE"]  # name unknown: falls back to symbol
+    assert search_calls[1][1]["news_count"] == 30
 
 
-def test_indian_news_search_keeps_only_matching_related_tickers(monkeypatch):
+def test_indian_news_search_uses_company_name_and_keeps_only_matching_articles(monkeypatch):
     class FakeSearch:
+        quotes = [
+            {"symbol": "RELIANCE.BO", "longname": "Wrong listing"},
+            {"symbol": "RELIANCE.NS", "longname": "Reliance Industries Limited"},
+        ]
         news = [
             {
                 "title": "Unrelated company reports strong growth",
@@ -98,9 +103,28 @@ def test_indian_news_search_keeps_only_matching_related_tickers(monkeypatch):
 
     result = news_sentiment.run_news_sentiment_analysis("RELIANCE", market="NSE")
 
-    assert queries == ["RELIANCE"]
+    assert queries == ["RELIANCE.NS", "Reliance Industries"]
     assert result.article_count == 1
     assert result.articles[0].title == "Reliance announces a major expansion"
+
+
+def test_indian_article_matching():
+    def keeps(title, tags, ticker, name):
+        return news_sentiment._is_indian_company_article({"title": title, "relatedTickers": tags}, ticker, name)
+
+    # Named in full, but tagged only with the US listing
+    assert keeps("HDFC Bank (HDB) faces margin challenges", ["HDB"], "HDFCBANK.NS", "HDFC Bank")
+    assert not keeps("Asian equities traded in the US edge lower", ["HDB"], "HDFCBANK.NS", "HDFC Bank")
+    # Tagged with the other Indian exchange
+    assert keeps("Adani wins port contract", ["ADANIENT.BO"], "ADANIENT.NS", "Adani Enterprises")
+    # Wrong Yahoo tag: candy, not cars
+    assert keeps("Mahindra posts 25% rise in profit", ["M&M.NS"], "M&M.NS", "Mahindra & Mahindra")
+    assert not keeps("Mars named most trusted company", ["M&M.NS"], "M&M.NS", "Mahindra & Mahindra")
+    # One-word names need the tag
+    assert not keeps("Novo Nordisk files ITC complaint", ["NVO"], "ITC.NS", "ITC")
+    assert keeps("ITC reports higher profit", ["ITC.NS"], "ITC.NS", "ITC")
+    # Unknown company name: rely on the tag
+    assert keeps("Quarterly results", ["XYZ.NS"], "XYZ.NS", None)
 
 
 def test_news_agent_identifies_event_types_and_uncertainty_cues(monkeypatch):
