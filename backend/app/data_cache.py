@@ -107,8 +107,11 @@ def drop(prefix_key: str) -> None:
         session.close()
 
 
-def cached(kind: str | Callable[..., str]) -> Callable[[Callable[..., Model]], Callable[..., Model]]:
-    """Cache a function that returns a pydantic model. kind may depend on the call (e.g. intraday vs daily)."""
+def cached(
+    kind: str | Callable[..., str], *, should_store: Callable[[Any], bool] = lambda _result: True
+) -> Callable[[Callable[..., Model]], Callable[..., Model]]:
+    """Cache a function that returns a pydantic model. kind may depend on the call (e.g. intraday vs daily).
+    Results that should_store rejects are returned but not kept, so the next call asks the provider again."""
 
     def decorate(fn: Callable[..., Model]) -> Callable[..., Model]:
         model: type[BaseModel] = inspect.signature(fn).return_annotation
@@ -127,7 +130,8 @@ def cached(kind: str | Callable[..., str]) -> Callable[[Callable[..., Model]], C
                 except ValueError:
                     pass  # an old shape: fetch again
             result = fn(*args, **kwargs)
-            put(key, data_kind, result.model_dump(mode="json"), TTL_SECONDS[data_kind])
+            if should_store(result):
+                put(key, data_kind, result.model_dump(mode="json"), TTL_SECONDS[data_kind])
             return result
 
         wrapper.uncached = fn  # type: ignore[attr-defined]

@@ -99,7 +99,10 @@ export function RiskPlot({ label, traces, layout, height = 280, renderKey = 0, o
   return (
     <figure className={`result-card risk-chart ${className}`} aria-label={label}>
       <h4>{label}</h4>
-      <div ref={elementRef} className={`risk-chart-canvas ${ready || error ? "" : "is-loading"}`} style={{ minHeight: height }} />
+      <div className={`risk-chart-canvas ${ready || error ? "" : "is-loading"}`} style={{ minHeight: height }}>
+        {/* Plotly adds its own class to this element, so React must never set className here. */}
+        <div ref={elementRef} />
+      </div>
       {error && <p className="error" role="alert">{error}</p>}
     </figure>
   );

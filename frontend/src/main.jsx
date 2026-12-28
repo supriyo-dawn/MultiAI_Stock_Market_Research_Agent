@@ -220,6 +220,8 @@ function formatNumber(value, suffix = "", market = "US") {
   return suffix && suffix !== "%" && formatted !== "—" ? `${formatted}${suffix}` : formatted;
 }
 
+const HISTORY_LIMIT = 100; // the most the API returns
+const HISTORY_URL = `/api/research/history?limit=${HISTORY_LIMIT}`;
 const dashboardTabs = [
   { id: "research", label: "Research", mark: "R" },
   { id: "watchlists", label: "Watchlists", mark: "W" },
@@ -257,7 +259,7 @@ function Workspace({ user, onLogout }) {
   const [loadingWorkspace, setLoadingWorkspace] = useState(true);
 
   async function refreshHistory() {
-    setResearchHistory(await request("/api/research/history"));
+    setResearchHistory(await request(HISTORY_URL));
   }
 
   async function refreshSavedStocks() {
@@ -269,7 +271,7 @@ function Workspace({ user, onLogout }) {
     Promise.all([
       request("/api/preferences"),
       request("/api/stocks/saved"),
-      request("/api/research/history"),
+      request(HISTORY_URL),
     ])
       .then(([preferences, saved, history]) => {
         if (!active) return;
@@ -579,6 +581,7 @@ function Workspace({ user, onLogout }) {
     }
   }
 
+  const historyCount = researchHistory.length < HISTORY_LIMIT ? researchHistory.length : `${HISTORY_LIMIT}+`;
   const watchlistNames = [...new Set(savedStocks.map((stock) => stock.watchlist_name))];
   const visibleSavedStocks = watchlistFilter
     ? savedStocks.filter((stock) => stock.watchlist_name === watchlistFilter)
@@ -625,7 +628,7 @@ function Workspace({ user, onLogout }) {
             const count = tab.id === "watchlists"
               ? savedStocks.length
               : tab.id === "history"
-                ? researchHistory.length
+                ? historyCount
                 : null;
             return (
               <button
@@ -687,7 +690,7 @@ function Workspace({ user, onLogout }) {
         </div>
         <div className="overview-card">
           <span>Research reports</span>
-          <strong>{researchHistory.length}</strong>
+          <strong>{historyCount}</strong>
           <small>{researchHistory.filter((task) => task.status === "completed").length} completed</small>
         </div>
         <div className="overview-card">
@@ -804,7 +807,7 @@ function Workspace({ user, onLogout }) {
                 <button
                   className="history-row"
                   key={task.task_id}
-                  disabled={busy || task.status !== "completed"}
+                  disabled={busy || !["completed", "partial"].includes(task.status)}
                   onClick={() => openResearchReport(task.task_id)}
                 >
                   <span><strong>{task.ticker}</strong><small>{task.market} · {task.requested_period}</small></span>
